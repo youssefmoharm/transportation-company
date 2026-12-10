@@ -42,7 +42,6 @@ public class LoginPage extends JFrame {
                                 String username = usernameField.getText();
                                 String password = new String(passwordField.getPassword());
                                 System.out.println("Username: " + username);
-                               System.out.println("Password: " + password);
                                         new WelcomePage(username);
                         }
                 });
