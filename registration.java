@@ -73,8 +73,8 @@ public class registration extends JFrame {
                         System.out.println("Last name:"+name2);
                         System.out.println("user name:"+user);
                         //System.out.println("email"+email);
-                        System.out.println("Password:"+password);
-                        if (password.equals(ConfirmPassword)){
+                        
+                        if (password.equals(confirm.getText())){
                             System.out.println("password correct");
                         }else {
                             System.out.println("password is wrong!");
@@ -115,8 +115,8 @@ public class registration extends JFrame {
                         System.out.println("Last name:"+name2);
                         System.out.println("user name:"+user);
                         System.out.println("email"+email);
-                        System.out.println("Password:"+password);
-                        if (!password.equals(ConfirmPassword)){
+                        
+                        if (!password.equals(confirm.getText())){
                             System.out.println("password isn't the same please try again");
                         }
                     }
