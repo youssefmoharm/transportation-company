@@ -12,9 +12,7 @@ public class TransportationCompanySystem {
         System.out.println("Welcome to the Transportation System!");
         while (true) {
             System.out.println("\n1. Register\n2. Login\n3. Exit");
-            System.out.print("Choose an option: ");
-            int choice = scanner.nextInt();
-            scanner.nextLine(); // Consume newline
+            int choice = ConsoleInput.integer(scanner, "Choose an option: ", 1, 3);
             switch (choice) {
                 case 1:
                     registerUser(scanner);
@@ -36,18 +34,14 @@ public class TransportationCompanySystem {
         System.out.println("Registration:");
         System.out.println("1. Passenger");
         System.out.println("2. Employee");
-        System.out.print("Choose user type: ");
-        int userTypeChoice = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int userTypeChoice = ConsoleInput.integer(scanner, "Choose user type: ", 1, 2);
         String userType;
         if (userTypeChoice == 1) {
             userType = "Passenger";
         } else if (userTypeChoice == 2) {
             System.out.println("1. Manager");
             System.out.println("2. Driver");
-            System.out.print("Choose employee type: ");
-            int employeeTypeChoice = scanner.nextInt();
-            scanner.nextLine(); // Consume newline
+            int employeeTypeChoice = ConsoleInput.integer(scanner, "Choose employee type: ", 1, 2);
             //ternary if
             userType = (employeeTypeChoice == 1) ? "Manager" : "Driver";
         } else {
@@ -56,19 +50,27 @@ public class TransportationCompanySystem {
         }
 
 
-        System.out.print("Enter username: ");
-        String username = scanner.nextLine();
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
+        String username = ConsoleInput.field(scanner, "Enter username: ");
+        if (Credentials.usernameTaken(username)) {
+            System.out.println("That username is already taken. Registration failed.");
+            return;
+        }
+        String password = ConsoleInput.line(scanner, "Enter password (at least 4 characters): ");
+        if (password.length() < 4) {
+            System.out.println("Password is too short. Registration failed.");
+            return;
+        }
+        // Only a salted hash of the password is written to disk.
+        password = Credentials.hash(password);
         // Generate ID based on user type
         String id;
         if (userType.equals("Passenger")) {
             // p + 4 digits
-            id = "P" + String.format("%04d", generateRandomId());
+            id = generateUniqueId("P");
             Passenger passenger = new Passenger(username, password, id);
             savePassengerInfo(passenger);
         } else { // Employee
-            id = "E" + String.format("%04d", generateRandomId());
+            id = generateUniqueId("E");
             Employee employee;
             if (userType.equals("Manager")) {
                 employee = new Manager(username, password, id);
@@ -100,10 +102,8 @@ public class TransportationCompanySystem {
         } catch (IOException e) {
             System.out.println("Error writing to employee file: " + e.getMessage());}}
     public static void loginUser(Scanner scanner) {
-        System.out.print("Enter username: ");
-        String username = scanner.nextLine();
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
+        String username = ConsoleInput.line(scanner, "Enter username: ");
+        String password = ConsoleInput.line(scanner, "Enter password: ");
 
 
         if (checkPassengerCredentials(username, password)) {
@@ -163,7 +163,7 @@ public class TransportationCompanySystem {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(":");
-                if (parts.length == 3 && parts[0].equals(username) && parts[1].equals(password)) {
+                if (parts.length == 3 && parts[0].equals(username) && Credentials.matches(password, parts[1])) {
                     return true;}}
         } catch (IOException e) {
             System.out.println("Error reading passenger credentials: " + e.getMessage());}
@@ -176,7 +176,7 @@ public class TransportationCompanySystem {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(":");
-                if (parts.length == 4 && parts[0].equals(username) && parts[1].equals(password)) {
+                if (parts.length == 4 && parts[0].equals(username) && Credentials.matches(password, parts[1])) {
                     return true;}}
         } catch (IOException e) {
             System.out.println("Error reading manager credentials: " + e.getMessage());}
@@ -188,7 +188,7 @@ public class TransportationCompanySystem {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split(":");
-                if (parts.length == 4 && parts[0].equals(username) && parts[1].equals(password)) {
+                if (parts.length == 4 && parts[0].equals(username) && Credentials.matches(password, parts[1])) {
                     return true;}}
         } catch (IOException e) {
             System.out.println("Error reading driver credentials: " + e.getMessage());
@@ -263,16 +263,14 @@ public class TransportationCompanySystem {
                     ", Type: " + trip.getType() +
                     ", Price: " + trip.getPrice() +
                     ", Available Seats: " + trip.getAvailableSeats());}
-        System.out.print("Enter the number of the trip you want to book (or 0 to cancel): ");
-        int choice = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int choice = ConsoleInput.integer(scanner, "Enter the number of the trip you want to book (or 0 to cancel): ", 0, availableTrips.size());
 
 
         if (choice >= 1 && choice <= availableTrips.size()) {
             Trip selectedTrip = availableTrips.get(choice - 1);
             bookTrip(selectedTrip, userId,scanner);
         } else {
-            System.out.println("Invalid choice. Booking canceled.");}
+            System.out.println("Booking cancelled.");}
     }
     public static void bookTrip(Trip trip, String userId, Scanner scanner) {
         if (trip.getAvailableSeats() == 0) {
@@ -292,9 +290,7 @@ public class TransportationCompanySystem {
         if (choice.equalsIgnoreCase("yes")) {
             displayAvailableTrips(scanner, userId);
         } else {
-            System.out.println("Exiting booking...");
-            scanner.close();
-            System.exit(0);}}
+            System.out.println("Returning to the main menu.");}}
     public static void updateTripDetailsFile(Trip trip) {
         // Define the file path where trip details are stored
         String filePath ="trip details.txt";
@@ -399,9 +395,7 @@ public class TransportationCompanySystem {
         System.out.println("1. Manage trips");
         System.out.println("2. Display Report");
         System.out.println("3. Logout");
-        System.out.print("Enter your choice: ");
-        int choice = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int choice = ConsoleInput.integer(scanner, "Enter your choice: ", 1, 3);
         switch (choice) {
             case 1:
                 manageTrips(scanner);
@@ -422,15 +416,11 @@ public class TransportationCompanySystem {
         System.out.println("2. Delete trip details");
         System.out.println("3. Logout");
 
-        System.out.print("Enter your choice: ");
-        int choice = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int choice = ConsoleInput.integer(scanner, "Enter your choice: ", 1, 3);
 
         switch (choice) {
             case 1:
-                Trip tripToAdd = addTripDetails(scanner);
-                if (tripToAdd != null)
-                    saveTripDetails(tripToAdd);
+                addTripDetails(scanner); // saves each trip as it is entered
 
                 break;
             case 2:
@@ -445,23 +435,16 @@ public class TransportationCompanySystem {
     }
     public static Trip addTripDetails(Scanner scanner) {
         System.out.println("Enter trip details:");
-        System.out.print("Source: ");
-        String source = scanner.nextLine();
-        System.out.print("Destination: ");
-        String destination = scanner.nextLine();
-        System.out.print("Type (One-way/Round-trip): ");
-        String type = scanner.nextLine();
-        System.out.print("Price: ");
-        Double price = scanner.nextDouble();
-        System.out.print("Number of stops: ");
-        int numberOfStops = scanner.nextInt();
+        String source = ConsoleInput.field(scanner, "Source: ");
+        String destination = ConsoleInput.field(scanner, "Destination: ");
+        String type = ConsoleInput.field(scanner, "Type (One-way/Round-trip): ");
+        double price = ConsoleInput.amount(scanner, "Price: ");
+        int numberOfStops = ConsoleInput.integer(scanner, "Number of stops: ", 0, 100);
         System.out.println("Select vehicle type:");
         System.out.println("1. Limousine");
         System.out.println("2. Bus");
         System.out.println("3. Minibus");
-        System.out.print("Enter your choice: ");
-        int vehicleChoice = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int vehicleChoice = ConsoleInput.integer(scanner, "Enter your choice: ", 1, 3);
         Vehicle vehicle;
         switch (vehicleChoice) {
             case 1:
@@ -476,9 +459,7 @@ public class TransportationCompanySystem {
             default:
                 System.out.println("Invalid choice. Defaulting to Limousine.");
                 vehicle = Vehicle.LIMOUSINE;}
-        System.out.print("Number of available seats: ");
-        int availableSeats = scanner.nextInt();
-        scanner.nextLine(); // Consume newline
+        int availableSeats = ConsoleInput.integer(scanner, "Number of available seats: ", 0, 500);
         String driverUsername;
         String driverId = null; // Check if the driver is registered and get their ID from the driver text file
 
@@ -501,10 +482,7 @@ public class TransportationCompanySystem {
         String choice = scanner.nextLine();
         if (choice.equalsIgnoreCase("yes")) {
             return addTripDetails(scanner); // Recursively call addTripDetails to add another trip
-        } else {
-            System.out.println("Exiting....");
-            scanner.close();
-            System.exit(0);}
+        }
         return trip;
 
     }
@@ -590,7 +568,16 @@ public class TransportationCompanySystem {
             System.out.println("Error reading trip details from file: " + e.getMessage());}
         return assignedTripDetails;}
 
+    /** Random ID like P0042 that no existing account uses. */
+    public static String generateUniqueId(String prefix) {
+        String id;
+        do {
+            id = prefix + String.format("%04d", generateRandomId());
+        } while (Credentials.idTaken(id));
+        return id;
+    }
+
     public static int generateRandomId() {
         Random random = new Random();
-        return random.nextInt(1000);// Generate a random integer between 0 and 999
+        return random.nextInt(10000); // 0 to 9999, matching the 4-digit format
     }}
