@@ -37,3 +37,5 @@ passenger_credentials.txt
 passtrips.txt
 trip details.txt
 *.zip
+
+*.iml
