@@ -29,3 +29,11 @@ bin/
 .DS_Store
 ### Build output ###
 *.class
+
+### App data (created at runtime; holds accounts and bookings) ###
+Driver.txt
+manager.txt
+passenger_credentials.txt
+passtrips.txt
+trip details.txt
+*.zip

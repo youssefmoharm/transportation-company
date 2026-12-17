@@ -30,12 +30,12 @@ public class TransportationSystemTest {
 
         // hashing
         String h = Credentials.hash("secret");
-        check(h.startsWith("sha256$") && h.indexOf(':') < 0, "hash has no ':' so the file format is safe");
+        check(h.startsWith("pbkdf2$") && h.indexOf(':') < 0, "hash has no ':' so the file format is safe");
         check(!h.equals(Credentials.hash("secret")), "salted: same password gives different hashes");
         check(Credentials.matches("secret", h), "hash verifies");
         check(!Credentials.matches("Secret", h), "wrong password rejected");
-        check(Credentials.matches("1234", "1234"), "legacy plain-text entries still work");
-        check(!Credentials.matches("1234", "sha256$broken"), "malformed hash rejected");
+        check(!Credentials.matches("1234", "1234"), "plain-text entries are never accepted");
+        check(!Credentials.matches("1234", "pbkdf2$broken"), "malformed hash rejected");
 
         // field validation
         check(Credentials.isSafeField("Cairo"), "normal field ok");

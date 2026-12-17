@@ -27,11 +27,13 @@ jobs:
           OUT="$PWD/out"
           cd "$(mktemp -d)"
           java -ea -cp "$OUT" TransportationSystemTest
-      - name: Demo accounts still log in
+      - name: Register and log in end to end
         run: |
           OUT="$PWD/out"
-          WORK="$(mktemp -d)"
-          cp *.txt "$WORK"/
-          cd "$WORK"
-          printf 'abc\n2\ndemo\ndemo\n3\n' | java -cp "$OUT" TransportationCompanySystem | tee session.log
+          cd "$(mktemp -d)"
+          printf '1\n2\n2\ndriver1\nsecret123\n2\ndriver1\nwrong\n2\ndriver1\nsecret123\n3\n' \
+            | java -cp "$OUT" TransportationCompanySystem | tee session.log
+          grep -q 'Invalid username or password' session.log
           grep -q 'Driver logged in' session.log
+          ! grep -q 'secret123' Driver.txt
+          grep -q '^driver1:pbkdf2\$' Driver.txt

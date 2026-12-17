@@ -9,6 +9,7 @@ public class TransportationCompanySystem {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
        // new MainFrame();
+        ensureDataFiles();
         System.out.println("Welcome to the Transportation System!");
         while (true) {
             System.out.println("\n1. Register\n2. Login\n3. Exit");
@@ -30,6 +31,18 @@ public class TransportationCompanySystem {
             }
         }
     }
+    /** Creates empty data files on first run so a fresh checkout starts cleanly. */
+    static void ensureDataFiles() {
+        String[] files = {"passenger_credentials.txt", "manager.txt", "Driver.txt", "trip details.txt", "passtrips.txt"};
+        for (String name : files) {
+            try {
+                new File(name).createNewFile();
+            } catch (IOException e) {
+                System.out.println("Could not create " + name + ": " + e.getMessage());
+            }
+        }
+    }
+
     public static void registerUser(Scanner scanner) {
         System.out.println("Registration:");
         System.out.println("1. Passenger");

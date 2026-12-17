@@ -17,7 +17,7 @@ The full write-up is in [`Transportation Company report1.pdf`](Transportation%20
 
 Security and robustness:
 
-- New passwords are stored as a **salted SHA-256 hash** (`sha256$salt$hash`), never as plain text.
+- New passwords are stored as a **salted PBKDF2-HMAC-SHA256 hash** (`pbkdf2$iterations$salt$hash`), never as plain text.
 - Usernames are unique across all roles, and IDs (`P0042`, `E0911`) are checked for uniqueness.
 - Fields are validated so a `:` can't corrupt the data files, and bad numeric input asks again instead of crashing.
 
@@ -32,7 +32,7 @@ javac -d out *.java
 java -cp out TransportationCompanySystem
 ```
 
-Sample data files are included for the demo.
+The data files are created on first use in the folder you run from and are git-ignored, so no accounts are stored in the repository. To try every role: register a manager and a driver, log in as the manager and add a trip for that driver, then register a passenger and book it.
 
 ## Running the tests
 
@@ -51,8 +51,8 @@ All files are colon-separated, one record per line.
 
 | File | Format |
 |---|---|
-| `passenger_credentials.txt` | `username:password:id` |
-| `manager.txt`, `Driver.txt` | `username:password:id:role` |
+| `passenger_credentials.txt` | `username:passwordHash:id` |
+| `manager.txt`, `Driver.txt` | `username:passwordHash:id:role` |
 | `trip details.txt` | `tripId:source:destination:type:price:stops:vehicle:seats:driver:driverId` |
 | `passtrips.txt` | `username:tripId:date:source:destination:type` |
 
@@ -71,7 +71,6 @@ All files are colon-separated, one record per line.
 ## Limitations
 
 - Text files are not safe for several users at once. A real system would use a database.
-- The sample accounts are still stored in plain text so the demo works.
 
 ## Author
 

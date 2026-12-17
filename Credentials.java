@@ -1,21 +1,25 @@
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
 import java.util.Base64;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 /**
  * Password hashing and field validation for the colon-separated text files.
  *
- * New passwords are stored as {@code sha256$<salt>$<hash>} (Base64 never
- * contains ':' so the file format is unchanged). Older plain-text entries are
- * still accepted so existing accounts keep working.
+ * Passwords are stored as {@code pbkdf2$<iterations>$<salt>$<hash>} using
+ * PBKDF2-HMAC-SHA256 with a random salt. Base64 never contains ':' so the
+ * file format is unchanged. Plain-text entries are never accepted.
  */
 public final class Credentials {
-    private static final String PREFIX = "sha256$";
+    private static final String PREFIX = "pbkdf2$";
+    private static final int ITERATIONS = 120_000;
+    private static final int KEY_BITS = 256;
     private static final SecureRandom RANDOM = new SecureRandom();
     public static final String[] ACCOUNT_FILES = {"passenger_credentials.txt", "manager.txt", "Driver.txt"};
 
@@ -26,37 +30,39 @@ public final class Credentials {
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
         Base64.Encoder b64 = Base64.getEncoder().withoutPadding();
-        return PREFIX + b64.encodeToString(salt) + "$" + b64.encodeToString(digest(salt, password));
+        return PREFIX + ITERATIONS + "$" + b64.encodeToString(salt) + "$"
+                + b64.encodeToString(derive(password, salt, ITERATIONS));
     }
 
     public static boolean matches(String password, String stored) {
-        if (password == null || stored == null) {
+        if (password == null || stored == null || !stored.startsWith(PREFIX)) {
             return false;
         }
-        if (!stored.startsWith(PREFIX)) {
-            // legacy plain-text entry
-            return MessageDigest.isEqual(stored.getBytes(StandardCharsets.UTF_8), password.getBytes(StandardCharsets.UTF_8));
-        }
         String[] parts = stored.substring(PREFIX.length()).split("\\$");
-        if (parts.length != 2) {
+        if (parts.length != 3) {
             return false;
         }
         try {
-            byte[] salt = Base64.getDecoder().decode(parts[0]);
-            byte[] expected = Base64.getDecoder().decode(parts[1]);
-            return MessageDigest.isEqual(expected, digest(salt, password));
+            int iterations = Integer.parseInt(parts[0]);
+            if (iterations < 1) {
+                return false;
+            }
+            byte[] salt = Base64.getDecoder().decode(parts[1]);
+            byte[] expected = Base64.getDecoder().decode(parts[2]);
+            return MessageDigest.isEqual(expected, derive(password, salt, iterations));
         } catch (IllegalArgumentException e) {
             return false;
         }
     }
 
-    private static byte[] digest(byte[] salt, String password) {
+    private static byte[] derive(String password, byte[] salt, int iterations) {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, iterations, KEY_BITS);
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            md.update(salt);
-            return md.digest(password.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+        } catch (NoSuchAlgorithmException | InvalidKeySpecException e) {
+            throw new IllegalStateException("PBKDF2 not available", e);
+        } finally {
+            spec.clearPassword();
         }
     }
 
