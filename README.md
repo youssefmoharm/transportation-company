@@ -75,3 +75,7 @@ All files are colon-separated, one record per line.
 ## Author
 
 Youssef Moharm, [GitHub](https://github.com/youssefmoharm)
+
+## Licence
+
+[MIT](LICENSE)
